@@ -146,14 +146,14 @@ export default function UserLoginPage() {
           foundUser = usersList.find((u: any) => u.email === email.trim().toLowerCase() && u.password === password);
         }
         
-        if (!foundUser && email.trim().toLowerCase() === 'user@resq.com' && password === 'password') {
+        if (!foundUser && (email.trim().toLowerCase() === 'user@resq.com' || email.trim().toLowerCase() === 'patient@resq.com') && (password === 'password' || password === 'patient123')) {
           // default test account
-          foundUser = { name: 'Test User', email: 'user@resq.com', role: 'user' };
+          foundUser = { name: 'Rahul Sharma (Patient)', email: email.trim().toLowerCase(), role: 'user' };
         }
 
-        if (!foundUser && email.trim().toLowerCase() === 'admin@resq.com' && password === 'password') {
+        if (!foundUser && email.trim().toLowerCase() === 'admin@resq.com' && (password === 'password' || password === 'admin123')) {
           // default admin test account
-          foundUser = { name: 'Test Admin', email: 'admin@resq.com', role: 'admin' };
+          foundUser = { name: 'ResQ Administrator', email: 'admin@resq.com', role: 'admin' };
         }
 
         if (!foundUser) {
@@ -349,6 +349,39 @@ export default function UserLoginPage() {
                 </>
               )}
             </button>
+
+            {/* Quick Demo Login Fill Buttons for presentations */}
+            <div className="pt-3 border-t border-border/60 text-center">
+              <span className="text-[10px] uppercase font-bold text-text-muted tracking-wider block mb-2">
+                Quick Demonstration Access
+              </span>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmail('admin@resq.com');
+                    setPassword('admin123');
+                    setRole('admin');
+                    setAuthMode('login');
+                  }}
+                  className="flex-1 py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 flex items-center justify-center gap-1 transition-colors"
+                >
+                  <Shield className="w-3 h-3 text-purple-600" /> Admin Demo
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmail('patient@resq.com');
+                    setPassword('patient123');
+                    setRole('user');
+                    setAuthMode('login');
+                  }}
+                  className="flex-1 py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 flex items-center justify-center gap-1 transition-colors"
+                >
+                  <User className="w-3 h-3 text-blue-600" /> Patient Demo
+                </button>
+              </div>
+            </div>
           </form>
         </div>
       </div>

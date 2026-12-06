@@ -114,6 +114,31 @@ export default function EmergencyPage() {
       addCase(offlineCase);
       setCurrentCase(offlineCase);
     }
+
+    // If condition urgency is critical or urgent, dispatch emergency alert email
+    if (cond.urgency === 'critical' || cond.urgency === 'urgent') {
+      try {
+        const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000';
+        const userEmail = localStorage.getItem('resq-active-user-email') || 'delivered@resend.dev';
+        fetch(`${backendUrl}/api/notify/email`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            to: userEmail,
+            type: 'emergency',
+            data: {
+              caseId,
+              patientName: localStorage.getItem('resq-active-user-name') || 'Emergency Patient',
+              urgency: cond.urgency.toUpperCase(),
+              location: localStorage.getItem('resq-user-city') || 'Current GPS Location',
+              symptoms
+            }
+          })
+        }).catch(err => console.warn('Emergency alert email warning:', err));
+      } catch (err) {
+        console.warn('Emergency alert email error:', err);
+      }
+    }
   };
 
   useEffect(() => {

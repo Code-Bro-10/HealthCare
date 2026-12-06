@@ -382,6 +382,27 @@ export default function PharmacyPage() {
         setActiveBillOrder(newLocalOrder);
       }
 
+      // Send confirmation invoice email via Resend backend
+      try {
+        const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000';
+        fetch(`${backendUrl}/api/notify/email`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            to: (currentEmail && currentEmail !== 'anonymous@resq.com') ? currentEmail : 'delivered@resend.dev',
+            type: 'order',
+            data: {
+              orderNumber: 'RESQ-ORDER',
+              total: cartTotal,
+              items: cart.map(i => ({ name: i.name, quantity: i.quantity, price: i.price })),
+              deliveryAddress: 'Belgaum Central Health Hub'
+            }
+          })
+        }).catch(err => console.warn('Order email notification error:', err));
+      } catch (emailErr) {
+        console.warn('Order email failed:', emailErr);
+      }
+
       // Empty Cart
       saveCart([]);
       setShowCheckout(false);

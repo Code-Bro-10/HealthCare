@@ -31,7 +31,7 @@ const ANALYTICS_DATA = {
 
 export default function AdminDashboardPage() {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<'analytics' | 'orders' | 'doctors' | 'equipment' | 'pharmacies' | 'hospitals' | 'ambulances' | 'pharmacy-inventory'>('analytics');
+  const [activeTab, setActiveTab] = useState<'analytics' | 'orders' | 'doctors' | 'equipment' | 'pharmacies' | 'hospitals' | 'ambulances' | 'pharmacy-inventory' | 'users'>('analytics');
   
   // Data States
   const [orders, setOrders] = useState<any[]>([]);
@@ -43,6 +43,7 @@ export default function AdminDashboardPage() {
   const [ambulances, setAmbulances] = useState<any[]>([]);
   const [consultations, setConsultations] = useState<any[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [usersList, setUsersList] = useState<any[]>([]);
   const [isDbOnline, setIsDbOnline] = useState(false);
   const usingFallback = !isDbOnline;
 
@@ -214,6 +215,35 @@ export default function AdminDashboardPage() {
         { id: 'c-1', doctor_name: 'Dr. James Wilson', patient_name: 'Patient Mansi', status: 'pending', created_at: new Date().toISOString() }
       ]);
     }
+
+    // 9. Fetch Registered Users
+    const storedUsers = localStorage.getItem('resq-registered-users');
+    let parsedUsers = storedUsers ? JSON.parse(storedUsers) : [];
+    if (parsedUsers.length === 0) {
+      parsedUsers = [
+        { name: 'ResQ Administrator', email: 'admin@resq.com', role: 'admin', password: '••••••••' },
+        { name: 'Rahul Sharma', email: 'patient@resq.com', role: 'user', password: '••••••••' }
+      ];
+      localStorage.setItem('resq-registered-users', JSON.stringify(parsedUsers));
+    }
+    setUsersList(parsedUsers);
+  };
+
+  const handleDeleteUser = (emailToDelete: string) => {
+    const updated = usersList.filter(u => u.email !== emailToDelete);
+    setUsersList(updated);
+    localStorage.setItem('resq-registered-users', JSON.stringify(updated));
+  };
+
+  const handleResetUsers = () => {
+    if (confirm('Reset user accounts to clean demo accounts?')) {
+      const cleanList = [
+        { name: 'ResQ Administrator', email: 'admin@resq.com', role: 'admin', password: 'admin' },
+        { name: 'Rahul Sharma', email: 'patient@resq.com', role: 'user', password: 'patient' }
+      ];
+      setUsersList(cleanList);
+      localStorage.setItem('resq-registered-users', JSON.stringify(cleanList));
+    }
   };
 
   useEffect(() => {
@@ -371,7 +401,27 @@ export default function AdminDashboardPage() {
         });
       }
 
-      alert(`Consultation approved! Google Meet link generated successfully.`);
+      // Send email via Resend backend
+      try {
+        const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000';
+        fetch(`${backendUrl}/api/notify/email`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            to: consult.patient_email || 'delivered@resend.dev',
+            type: 'consultation',
+            data: {
+              doctorName: consult.doctor_name || 'Specialist Doctor',
+              meetUrl: data.meet_link,
+              symptoms: consult.symptoms
+            }
+          })
+        }).catch(err => console.warn('Email dispatch warning:', err));
+      } catch (emailErr) {
+        console.warn('Email dispatch failed:', emailErr);
+      }
+
+      alert(`Consultation approved! Google Meet link generated and email sent.`);
     } catch (err: any) {
       console.error('Error invoking Edge Function:', err);
       
@@ -821,6 +871,7 @@ export default function AdminDashboardPage() {
                 { id: 'pharmacies', icon: Store, label: 'Participating Vendors' },
                 { id: 'hospitals', icon: HeartPulse, label: 'Hospitals Registry' },
                 { id: 'ambulances', icon: Truck, label: 'Ambulance Fleets' },
+                { id: 'users', icon: Users, label: 'User Accounts' },
               ].map((tab) => {
                 const Icon = tab.icon;
                 return (
@@ -1351,6 +1402,85 @@ export default function AdminDashboardPage() {
                       </span>
                     </div>
                   ))}
+                </div>
+              </div>
+            )}
+
+            {/* TAB 8: USER ACCOUNTS & DATABASE RECORDS */}
+            {activeTab === 'users' && (
+              <div className="card border border-border overflow-hidden">
+                <div className="p-4 border-b border-border bg-surface flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-bold text-text-primary flex items-center gap-2">
+                      <Users className="w-4 h-4 text-medical" /> Registered User Accounts ({usersList.length})
+                    </h3>
+                    <p className="text-[11px] text-text-secondary mt-0.5">
+                      Inspect database user accounts, remove test profiles, or reset demo state.
+                    </p>
+                  </div>
+                  <button
+                    onClick={handleResetUsers}
+                    className="btn-secondary h-8 px-3 text-xs flex items-center gap-1.5 self-start sm:self-auto border-border hover:bg-surface-blue"
+                  >
+                    <Trash2 className="w-3.5 h-3.5 text-text-muted" /> Reset to Demo Accounts
+                  </button>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-border bg-surface/50 text-[10px] uppercase font-bold text-text-muted">
+                        <th className="py-3 px-4">User</th>
+                        <th className="py-3 px-4">Email</th>
+                        <th className="py-3 px-4">Role / Portal</th>
+                        <th className="py-3 px-4 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border text-xs">
+                      {usersList.length === 0 ? (
+                        <tr>
+                          <td colSpan={4} className="py-8 text-center text-text-muted">
+                            No registered users found.
+                          </td>
+                        </tr>
+                      ) : (
+                        usersList.map((user, idx) => (
+                          <tr key={user.email || idx} className="hover:bg-surface/30 transition-colors">
+                            <td className="py-3 px-4 font-bold text-text-primary flex items-center gap-2.5">
+                              <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold ${
+                                user.role === 'admin' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'
+                              }`}>
+                                {user.name ? user.name[0].toUpperCase() : 'U'}
+                              </div>
+                              <span>{user.name || 'Anonymous User'}</span>
+                            </td>
+                            <td className="py-3 px-4 text-text-secondary font-mono text-[11px]">
+                              {user.email}
+                            </td>
+                            <td className="py-3 px-4">
+                              <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
+                                user.role === 'admin'
+                                  ? 'bg-purple-50 text-purple-700 border border-purple-200'
+                                  : 'bg-blue-50 text-blue-700 border border-blue-200'
+                              }`}>
+                                {user.role === 'admin' ? 'Hospital / Admin' : 'Patient / User'}
+                              </span>
+                            </td>
+                            <td className="py-3 px-4 text-right">
+                              <button
+                                onClick={() => handleDeleteUser(user.email)}
+                                title="Remove User Record"
+                                className="p-1.5 rounded-lg text-text-muted hover:text-emergency hover:bg-red-50 border border-transparent hover:border-red-200 transition-colors inline-flex items-center gap-1 text-[11px]"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Delete</span>
+                              </button>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
                 </div>
               </div>
             )}

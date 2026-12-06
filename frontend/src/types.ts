@@ -40,6 +40,7 @@ export interface Hospital {
   phone: string;
   emergencyPhone: string;
   distanceKm: number;
+  calculatedDistance?: number;
   departments: string[];
   availableBeds: number;
   totalBeds: number;
@@ -48,6 +49,19 @@ export interface Hospital {
   specialties: string[];
   lat: number | null;
   lng: number | null;
+}
+
+export interface Appointment {
+  id: string;
+  patient_name: string;
+  patient_email: string;
+  doctor_id: string;
+  doctor_name?: string;
+  symptoms: string;
+  status: 'pending' | 'accepted' | 'rejected' | 'completed';
+  meet_link?: string;
+  created_at: string;
+  ended_at?: string | null;
 }
 
 export interface Doctor {

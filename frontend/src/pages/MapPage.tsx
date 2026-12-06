@@ -161,8 +161,9 @@ export default function MapPage() {
       attributionControl: false,
     }).setView([userLocation.lat, userLocation.lng], 13);
 
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(mapInstance.current);
 
     L.control.zoom({ position: 'bottomright' }).addTo(mapInstance.current);

@@ -4,7 +4,7 @@ import {
   Truck, Search, Phone, MapPin, Activity, CheckCircle2, 
   Compass, ShieldAlert, Clock, Plus, Trash2, Edit, X, 
   ExternalLink, MessageSquare, AlertCircle, ShoppingBag, 
-  Calendar, FileText, Upload, Star, ClipboardCheck, ArrowRight
+  Calendar, FileText, Upload, Star, ClipboardCheck, ArrowRight, Store
 } from 'lucide-react';
 import NavigationBar from '@/components/Navigation';
 import { supabase } from '@/lib/supabase';
@@ -259,8 +259,9 @@ export default function RentalsPage() {
       attributionControl: false,
     }).setView([userLocation.lat, userLocation.lng], 13);
 
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(mapInstance.current);
 
     L.control.zoom({ position: 'bottomright' }).addTo(mapInstance.current);
@@ -370,6 +371,32 @@ export default function RentalsPage() {
       } catch (err) {
         console.error(err);
       }
+    }
+
+    // Send rental confirmation email via Resend backend
+    try {
+      const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000';
+      const userEmail = localStorage.getItem('resq-active-user-email') || 'delivered@resend.dev';
+      fetch(`${backendUrl}/api/notify/email`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          to: userEmail,
+          type: 'rental',
+          data: {
+            itemName: bookingItem.name,
+            vendorName: bookingItem.vendorName,
+            patientName: patientName || 'Patient',
+            startDate: startDate,
+            endDate: endDate,
+            days: computedReceipt.days,
+            total: computedReceipt.grandTotal,
+            deposit: computedReceipt.deposit
+          }
+        })
+      }).catch(err => console.warn('Rental email dispatch warning:', err));
+    } catch (emailErr) {
+      console.warn('Rental email error:', emailErr);
     }
 
     setBookingItem(null);

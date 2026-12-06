@@ -130,9 +130,10 @@ export default function HospitalFinder() {
       attributionControl: false,
     }).setView([15.8497, 74.4977], 12);
 
-    // Apply CartoDB Positron clean map tiles
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    // Apply OpenStreetMap free map tiles
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(mapInstance.current);
 
     L.control.zoom({ position: 'bottomright' }).addTo(mapInstance.current);

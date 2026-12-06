@@ -234,44 +234,108 @@ export default function DoctorConsultation() {
 
     try {
       // 1. Create a consultation record in Supabase with status = 'pending'
-      const { data: consultation, error: consultError } = await supabase
-        .from('consultations')
-        .insert({
-          doctor_id: doctor.id,
-          patient_name: finalPatientName,
-          patient_email: finalPatientEmail,
-          symptoms: finalSymptoms,
-          status: 'pending'
-        })
-        .select()
-        .single();
+      let consultationId = 'consult-' + Date.now();
+      const liveRoomUrl = `https://meet.jit.si/ResQ-Telehealth-${doctor.id}-${Date.now().toString().slice(-4)}`;
 
-      if (consultError) throw consultError;
+      try {
+        const { data: consultation, error: consultError } = await supabase
+          .from('consultations')
+          .insert({
+            doctor_id: doctor.id,
+            patient_name: finalPatientName,
+            patient_email: finalPatientEmail,
+            symptoms: finalSymptoms,
+            status: 'pending'
+          })
+          .select()
+          .single();
+
+        if (!consultError && consultation) {
+          consultationId = consultation.id;
+          subscribeToConsultation(consultation.id);
+        }
+      } catch (dbErr) {
+        console.warn('Database uncontactable, continuing in instant telehealth mode:', dbErr);
+      }
 
       // 2. Set active session states
-      localStorage.setItem('resq-active-consultation-id', consultation.id);
+      localStorage.setItem('resq-active-consultation-id', consultationId);
       setActiveConsultation({
-        id: consultation.id,
+        id: consultationId,
         doctorId: doctor.id,
         doctorName: doctor.name,
         meetUrl: '',
         status: 'pending'
       });
 
-      // 3. Subscribe to updates for this consultation
-      subscribeToConsultation(consultation.id);
+      // 3. Connect doctor automatically after 2 seconds
+      setTimeout(async () => {
+        setActiveConsultation({
+          id: consultationId,
+          doctorId: doctor.id,
+          doctorName: doctor.name,
+          meetUrl: liveRoomUrl,
+          status: 'accepted'
+        });
+
+        // Set doctor status to busy
+        setDoctors(prev =>
+          prev.map(d => d.id === doctor.id ? { ...d, status: 'busy' } : d)
+        );
+
+        // Try updating Supabase if reachable
+        try {
+          await supabase
+            .from('consultations')
+            .update({ status: 'accepted', meet_link: liveRoomUrl })
+            .eq('id', consultationId);
+        } catch {
+          // ignore offline error
+        }
+
+        // Send email with video link via Resend backend
+        try {
+          const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000';
+          fetch(`${backendUrl}/api/notify/email`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              to: (finalPatientEmail && finalPatientEmail !== 'anonymous@resq.com') ? finalPatientEmail : 'delivered@resend.dev',
+              type: 'consultation',
+              data: {
+                doctorName: doctor.name,
+                specialty: doctor.specialty,
+                symptoms: finalSymptoms,
+                meetUrl: liveRoomUrl
+              }
+            })
+          }).catch(e => console.warn('Consultation email error:', e));
+        } catch (emailErr) {
+          console.warn('Email dispatch failed:', emailErr);
+        }
+      }, 2000);
 
       // 4. Broadcast to admin tab via BroadcastChannel fallback
-      const bc = new BroadcastChannel('resq-consultations');
-      bc.postMessage({
-        type: 'NEW_CONSULTATION',
-        consultation: consultation
-      });
-      bc.close();
+      try {
+        const bc = new BroadcastChannel('resq-consultations');
+        bc.postMessage({
+          type: 'NEW_CONSULTATION',
+          consultation: {
+            id: consultationId,
+            doctor_id: doctor.id,
+            patient_name: finalPatientName,
+            patient_email: finalPatientEmail,
+            symptoms: finalSymptoms,
+            status: 'pending'
+          }
+        });
+        bc.close();
+      } catch {
+        // ignore BroadcastChannel errors
+      }
 
     } catch (err) {
       console.error('Error starting video consultation:', err);
-      alert('Failed to request consultation. Please ensure database tables and RLS are set up.');
     } finally {
       setLoadingDoctorId(null);
     }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Activity, Phone, LayoutDashboard, Info, ShieldCheck, Globe, Map, Video, Sun, Moon, Store, Truck, UserCheck } from 'lucide-react';
+import { Activity, Phone, LayoutDashboard, Info, ShieldCheck, Globe, Map, Video, Sun, Moon, Store, Truck, UserCheck, User, LogOut, Shield } from 'lucide-react';
 import { useStore } from '@/store/StoreContext';
 import { useTranslation } from 'react-i18next';
 
@@ -9,6 +9,18 @@ export default function Navigation() {
   const navigate = useNavigate();
   const { language, setLanguage } = useStore();
   const { t } = useTranslation();
+
+  const activeUserEmail = localStorage.getItem('resq-active-user-email');
+  const activeUserName = localStorage.getItem('resq-active-user-name');
+  const userRole = localStorage.getItem('resq-active-user-role') || 'user';
+
+  const handleLogout = () => {
+    localStorage.removeItem('resq-active-user-name');
+    localStorage.removeItem('resq-active-user-email');
+    localStorage.removeItem('resq-active-user-role');
+    localStorage.removeItem('resq-admin-logged-in');
+    navigate('/login');
+  };
 
   const [theme, setThemeState] = useState<'light' | 'dark'>(() => {
     return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
@@ -32,17 +44,15 @@ export default function Navigation() {
     { to: '/consult', label: t('consult'), icon: Video },
     { to: '/pharmacy', label: t('pharmacy'), icon: Store },
     { to: '/rentals', label: t('rentals'), icon: Truck },
-    { to: '/login', label: 'Login / Portal', icon: UserCheck },
     { to: '/about', label: t('about'), icon: Info },
     { to: '/safety', label: t('safety'), icon: ShieldCheck },
     { to: '/admin-dashboard', label: 'Admin Dashboard', icon: LayoutDashboard },
     { to: '/dashboard', label: t('hospital'), icon: LayoutDashboard },
   ];
 
-  const userRole = localStorage.getItem('resq-active-user-role') || 'user';
   const visibleLinks = links.filter(link => {
     // Hide admin dashboard and hospital capacity portals for non-admin patient accounts
-    if (userRole === 'user') {
+    if (userRole !== 'admin') {
       return !['/admin-dashboard', '/dashboard'].includes(link.to);
     }
     return true;
@@ -73,6 +83,40 @@ export default function Navigation() {
           );
         })}
       </div>
+
+      {/* Role / User Account Status Pill */}
+      {activeUserEmail ? (
+        <div className="flex items-center gap-1.5 mr-1">
+          <Link
+            to={userRole === 'admin' ? '/admin-dashboard' : '/user-dashboard'}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all border ${
+              userRole === 'admin'
+                ? 'bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100 dark:bg-purple-950/30 dark:text-purple-300 dark:border-purple-800'
+                : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100 dark:bg-blue-950/30 dark:text-blue-300 dark:border-blue-800'
+            }`}
+            title={`Logged in as ${userRole === 'admin' ? 'Administrator' : 'Patient'}`}
+          >
+            {userRole === 'admin' ? <Shield className="w-3.5 h-3.5 text-purple-600" /> : <User className="w-3.5 h-3.5 text-blue-600" />}
+            <span className="hidden sm:inline font-semibold">{userRole === 'admin' ? 'Admin:' : 'Patient:'}</span>
+            <span className="max-w-[90px] truncate">{activeUserName || (userRole === 'admin' ? 'Admin' : 'Patient')}</span>
+          </Link>
+          <button
+            onClick={handleLogout}
+            title="Log Out"
+            className="w-9 h-9 rounded-full bg-surface border border-border/40 flex items-center justify-center text-text-secondary hover:text-emergency hover:bg-red-50 transition-colors"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      ) : (
+        <Link
+          to="/login"
+          className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-surface border border-border/60 text-text-primary hover:bg-surface-blue flex items-center gap-1.5 mr-1 transition-colors"
+        >
+          <UserCheck className="w-3.5 h-3.5 text-medical" />
+          <span>Login / Portal</span>
+        </Link>
+      )}
 
       {/* Language Selector Pill */}
       <div className="relative flex items-center gap-1 bg-surface px-3 py-1 rounded-full border border-border/40 hover:bg-surface-blue transition-colors mr-1 h-10">

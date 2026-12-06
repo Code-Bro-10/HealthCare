@@ -1,0 +1,18 @@
+{
+  "name": "resq-healthcare-backend",
+  "version": "1.0.0",
+  "description": "Healthcare ResQ backend service for AI, email alerts, and SMS notifications",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "nodemailer": "^10.6.2",
+    "resend": "^4.1.2"
+  }
+}
