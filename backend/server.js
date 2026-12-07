@@ -132,16 +132,33 @@ app.post('/api/notify/email', async (req, res) => {
       htmlContent = `<p>${data.message || 'Notification from ResQ Healthcare.'}</p>`;
     }
 
+    // Generate plain-text fallback alongside HTML for better inbox deliverability
+    const plainTextContent = htmlContent
+      .replace(/<style[\s\S]*?<\/style>/gi, '')
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/(p|div|h1|h2|h3|li|tr)>/gi, '\n')
+      .replace(/<[^>]+>/g, '')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+
     // Method A: Direct send via Gmail SMTP / Nodemailer (sends directly to ANY recipient in the world)
     if (mailTransporter) {
       const info = await mailTransporter.sendMail({
         from: `"ResQ Healthcare" <${smtpUser}>`,
+        replyTo: smtpUser,
         to: to,
         subject: emailSubject,
+        text: plainTextContent,
         html: htmlContent
       });
-      console.log(`[SMTP] Email sent directly to ${to} (Message ID: ${info.messageId})`);
-      return res.json({ success: true, method: 'smtp', messageId: info.messageId });
+      console.log(`[SMTP] Email sent directly to ${to} (Message ID: ${info.messageId}, Response: ${info.response})`);
+      return res.json({
+        success: true,
+        method: 'smtp',
+        messageId: info.messageId,
+        accepted: info.accepted,
+        rejected: info.rejected
+      });
     }
 
     // Method B: Send directly via Resend
